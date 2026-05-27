@@ -216,6 +216,8 @@ fun main(args: Array<String>) {
     val statusOxygenRegex = Regex("status oxygen")
     val repairOxygenRegex = Regex("repair oxygen-system")
     val allocateOxygenRegex = Regex("allocate oxygen [0-9]+")
+    val statusFoodRegex = Regex("status food")
+    val harvestFoodRegex = Regex("harvest food")
 
     var gameTimeMinutes = 0
     timer("LifeSupportTimer", daemon = true, initialDelay = 1000L, period = 1000L) {
@@ -230,6 +232,17 @@ fun main(args: Array<String>) {
                 fleet.cargo[Resource.Oxygen] = 0
                 println("\n[ALERT] CRITICAL OXYGEN DEPLETION! Crew is suffocating!")
                 fleet.ships.forEach { it.crewSize = (it.crewSize - 1).coerceAtLeast(0) }
+            }
+            
+            // Food Consumption
+            val foodConsumed = (totalCrew / 15).coerceAtLeast(1)
+            fleet.cargo[Resource.Food] = (fleet.cargo[Resource.Food] ?: 0) - foodConsumed
+            if ((fleet.cargo[Resource.Food] ?: 0) <= 0) {
+                fleet.cargo[Resource.Food] = 0
+                println("\n[ALERT] STARVATION! Crew is starving. Morale and health dropping.")
+                if (gameTimeMinutes % 5 == 0) {
+                    fleet.ships.forEach { it.crewSize = (it.crewSize - 2).coerceAtLeast(0) }
+                }
             }
         }
     }
@@ -330,6 +343,20 @@ fun main(args: Array<String>) {
                     val amount = input.split(" ")[2].toInt()
                     println("Allocated $amount emergency oxygen reserves.")
                     fleet.cargo[Resource.Oxygen] = (fleet.cargo[Resource.Oxygen] ?: 0) + amount
+                }
+
+                statusFoodRegex.containsMatchIn(input) -> {
+                    println("Food level: ${fleet.cargo[Resource.Food]}")
+                    val totalCrew = fleet.totalCrew()
+                    val foodConsumed = (totalCrew / 15).coerceAtLeast(1)
+                    println("Food Consumption Rate: $foodConsumed units per minute")
+                }
+
+                harvestFoodRegex.containsMatchIn(input) -> {
+                    println("Attempting to harvest alien food or hydroponics...")
+                    val gathered = (10..50).random()
+                    fleet.cargo[Resource.Food] = (fleet.cargo[Resource.Food] ?: 0) + gathered
+                    println("Harvested $gathered units of food.")
                 }
 
                 planetsAttackRegex.containsMatchIn(input) -> {
