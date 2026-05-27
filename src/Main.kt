@@ -1,6 +1,7 @@
 import Resource.*
 import exercises.spaceShip.*
 import exercises.spaceShip.Difficulty.*
+import kotlin.concurrent.timer
 
 // fleet level history using timestamp and combining all the histories done
 // make classes data classes wherever needed // done
@@ -37,7 +38,8 @@ import exercises.spaceShip.Difficulty.*
 //	1. Replace the manual summation logic (cargo.forEach { (_, value) -> sum += value }) with Kotlin's built-in sum function for efficiency. //done
 //	2. Suggestion:  Introduce functionality to add multiple users to the fleet. Users could be represented by a list or set within the Fleet class. This feature can be implemented with lower priority.
 enum class Resource(val price: Int) {
-    Copper(50), Gold(200), RedStone(150), Iron(100), Lapis(250), Diamonds(300), Netherite(400)
+    Copper(50), Gold(200), RedStone(150), Iron(100), Lapis(250), Diamonds(300), Netherite(400),
+    Oxygen(10), Food(15), Water(5), Uranium(100)
 }
 
 fun enoughFuel(
@@ -211,6 +213,26 @@ fun main(args: Array<String>) {
     val shopSellShip = Regex("shop sell [0-9]+")
     val shopSellResource = Regex("shop sell [1234567] [0-9]+")
     val upgradeShip = Regex("upgrade [0-9]+")
+    val statusOxygenRegex = Regex("status oxygen")
+    val repairOxygenRegex = Regex("repair oxygen-system")
+    val allocateOxygenRegex = Regex("allocate oxygen [0-9]+")
+
+    var gameTimeMinutes = 0
+    timer("LifeSupportTimer", daemon = true, initialDelay = 1000L, period = 1000L) {
+        gameTimeMinutes++
+        
+        // Oxygen Consumption
+        val totalCrew = fleet.totalCrew()
+        if (totalCrew > 0) {
+            val oxygenConsumed = (totalCrew / 10).coerceAtLeast(1)
+            fleet.cargo[Resource.Oxygen] = (fleet.cargo[Resource.Oxygen] ?: 0) - oxygenConsumed
+            if ((fleet.cargo[Resource.Oxygen] ?: 0) <= 0) {
+                fleet.cargo[Resource.Oxygen] = 0
+                println("\n[ALERT] CRITICAL OXYGEN DEPLETION! Crew is suffocating!")
+                fleet.ships.forEach { it.crewSize = (it.crewSize - 1).coerceAtLeast(0) }
+            }
+        }
+    }
     gameloop@ while (true) {
         val inputWithWhiteSpaces = readLine()
         if (inputWithWhiteSpaces == null) {
@@ -286,6 +308,28 @@ fun main(args: Array<String>) {
                     } else {
                         println("invalid ship id")
                     }
+                }
+
+                statusOxygenRegex.containsMatchIn(input) -> {
+                    println("Oxygen level: ${fleet.cargo[Resource.Oxygen]}")
+                    val totalCrew = fleet.totalCrew()
+                    val oxygenConsumed = (totalCrew / 10).coerceAtLeast(1)
+                    println("Oxygen Consumption Rate: $oxygenConsumed units per minute")
+                }
+
+                repairOxygenRegex.containsMatchIn(input) -> {
+                    if (fleet.money >= 100) {
+                        fleet.money -= 100
+                        println("Oxygen system repaired. (Cost: 100 Space Rupees)")
+                    } else {
+                        println("Not enough money to repair oxygen system. (Cost: 100 Space Rupees)")
+                    }
+                }
+
+                allocateOxygenRegex.containsMatchIn(input) -> {
+                    val amount = input.split(" ")[2].toInt()
+                    println("Allocated $amount emergency oxygen reserves.")
+                    fleet.cargo[Resource.Oxygen] = (fleet.cargo[Resource.Oxygen] ?: 0) + amount
                 }
 
                 planetsAttackRegex.containsMatchIn(input) -> {
