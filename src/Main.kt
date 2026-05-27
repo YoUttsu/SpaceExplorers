@@ -218,6 +218,8 @@ fun main(args: Array<String>) {
     val allocateOxygenRegex = Regex("allocate oxygen [0-9]+")
     val statusFoodRegex = Regex("status food")
     val harvestFoodRegex = Regex("harvest food")
+    val statusWaterRegex = Regex("status water")
+    val purifyWaterRegex = Regex("purify water")
 
     var gameTimeMinutes = 0
     timer("LifeSupportTimer", daemon = true, initialDelay = 1000L, period = 1000L) {
@@ -243,6 +245,24 @@ fun main(args: Array<String>) {
                 if (gameTimeMinutes % 5 == 0) {
                     fleet.ships.forEach { it.crewSize = (it.crewSize - 2).coerceAtLeast(0) }
                 }
+            }
+            
+            // Water Consumption
+            val waterConsumed = (totalCrew / 10).coerceAtLeast(1)
+            fleet.cargo[Resource.Water] = (fleet.cargo[Resource.Water] ?: 0) - waterConsumed
+            if ((fleet.cargo[Resource.Water] ?: 0) <= 0) {
+                fleet.cargo[Resource.Water] = 0
+                println("\n[ALERT] DEHYDRATION! Crew is dehydrated. Efficiency dropping.")
+                if (gameTimeMinutes % 3 == 0) {
+                    fleet.ships.forEach { it.crewSize = (it.crewSize - 1).coerceAtLeast(0) }
+                }
+            }
+            
+            // Random Water Contamination Event (5% chance per minute)
+            if ((1..100).random() <= 5) {
+                println("\n[WARNING] Water contamination detected! Water reserves reduced by 10%.")
+                val currentWater = fleet.cargo[Resource.Water] ?: 0
+                fleet.cargo[Resource.Water] = (currentWater * 0.9).toInt()
             }
         }
     }
@@ -357,6 +377,25 @@ fun main(args: Array<String>) {
                     val gathered = (10..50).random()
                     fleet.cargo[Resource.Food] = (fleet.cargo[Resource.Food] ?: 0) + gathered
                     println("Harvested $gathered units of food.")
+                }
+
+                statusWaterRegex.containsMatchIn(input) -> {
+                    println("Water level: ${fleet.cargo[Resource.Water]}")
+                    val totalCrew = fleet.totalCrew()
+                    val waterConsumed = (totalCrew / 10).coerceAtLeast(1)
+                    println("Water Consumption Rate: $waterConsumed units per minute")
+                }
+
+                purifyWaterRegex.containsMatchIn(input) -> {
+                    println("Purifying water... Uses power (Uranium) to convert Ice or contaminated water.")
+                    if ((fleet.cargo[Resource.Uranium] ?: 0) >= 1) {
+                        fleet.cargo[Resource.Uranium] = (fleet.cargo[Resource.Uranium] ?: 0) - 1
+                        val purified = (50..100).random()
+                        fleet.cargo[Resource.Water] = (fleet.cargo[Resource.Water] ?: 0) + purified
+                        println("Successfully purified $purified units of water (Cost: 1 Uranium).")
+                    } else {
+                        println("Not enough power/Uranium to run purification. Try buying Uranium in the shop (id 7?) Wait, Uranium is not in shop. Try capturing a planet or adding Uranium.")
+                    }
                 }
 
                 planetsAttackRegex.containsMatchIn(input) -> {
