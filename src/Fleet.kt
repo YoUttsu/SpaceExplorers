@@ -5,7 +5,13 @@ class Fleet {
     val ships = mutableListOf<SpaceShip>()
 
     val cargo =
-        mutableMapOf(Copper to 0, Iron to 0, RedStone to 0, Gold to 0, Lapis to 0, Diamonds to 0, Netherite to 0)
+        mutableMapOf(Copper to 0, Iron to 0, RedStone to 0, Gold to 0, Lapis to 0, Diamonds to 0, Netherite to 0, Oxygen to 1000, Food to 1000, Water to 1000, Uranium to 0)
+
+    var powerReactorOutput = 100
+    val powerAllocations = mutableMapOf("oxygen" to 40, "shields" to 10, "farming" to 20)
+
+    var temperature = 20
+    var radiationLevel = 0
 
     fun currentCargo(): Int {
         var sum = 0
