@@ -220,6 +220,8 @@ fun main(args: Array<String>) {
     val harvestFoodRegex = Regex("harvest food")
     val statusWaterRegex = Regex("status water")
     val purifyWaterRegex = Regex("purify water")
+    val powerRegex = Regex("power [a-zA-Z]+ [0-9]+")
+    val statusPowerRegex = Regex("status power")
 
     var gameTimeMinutes = 0
     timer("LifeSupportTimer", daemon = true, initialDelay = 1000L, period = 1000L) {
@@ -228,7 +230,9 @@ fun main(args: Array<String>) {
         // Oxygen Consumption
         val totalCrew = fleet.totalCrew()
         if (totalCrew > 0) {
-            val oxygenConsumed = (totalCrew / 10).coerceAtLeast(1)
+            val allocatedOxygen = fleet.powerAllocations["oxygen"] ?: 0
+            val oxygenPenalty = if (allocatedOxygen < 30) 2 else 1
+            val oxygenConsumed = (totalCrew / 10).coerceAtLeast(1) * oxygenPenalty
             fleet.cargo[Resource.Oxygen] = (fleet.cargo[Resource.Oxygen] ?: 0) - oxygenConsumed
             if ((fleet.cargo[Resource.Oxygen] ?: 0) <= 0) {
                 fleet.cargo[Resource.Oxygen] = 0
@@ -395,6 +399,33 @@ fun main(args: Array<String>) {
                         println("Successfully purified $purified units of water (Cost: 1 Uranium).")
                     } else {
                         println("Not enough power/Uranium to run purification. Try buying Uranium in the shop (id 7?) Wait, Uranium is not in shop. Try capturing a planet or adding Uranium.")
+                    }
+                }
+
+                statusPowerRegex.containsMatchIn(input) -> {
+                    println("Reactor Output: ${fleet.powerReactorOutput}")
+                    println("Power Allocations:")
+                    fleet.powerAllocations.forEach { (system, amount) ->
+                        println(" - $system: $amount")
+                    }
+                    val totalAllocated = fleet.powerAllocations.values.sum()
+                    println("Total Allocated: $totalAllocated / ${fleet.powerReactorOutput}")
+                    if (totalAllocated > fleet.powerReactorOutput) {
+                        println("[WARNING] Power deficit! Systems may fail.")
+                    }
+                }
+
+                powerRegex.containsMatchIn(input) -> {
+                    val parts = input.split(" ")
+                    val system = parts[1]
+                    val amount = parts[2].toInt()
+                    
+                    val currentTotal = fleet.powerAllocations.filterKeys { it != system }.values.sum()
+                    if (currentTotal + amount > fleet.powerReactorOutput) {
+                        println("Cannot allocate $amount to $system. Reactor maximum output is ${fleet.powerReactorOutput} (Current used: $currentTotal).")
+                    } else {
+                        fleet.powerAllocations[system] = amount
+                        println("Allocated $amount power to $system.")
                     }
                 }
 
