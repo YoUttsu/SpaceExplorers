@@ -222,6 +222,7 @@ fun main(args: Array<String>) {
     val purifyWaterRegex = Regex("purify water")
     val powerRegex = Regex("power [a-zA-Z]+ [0-9]+")
     val statusPowerRegex = Regex("status power")
+    val statusEnvRegex = Regex("status environment")
 
     var gameTimeMinutes = 0
     timer("LifeSupportTimer", daemon = true, initialDelay = 1000L, period = 1000L) {
@@ -267,6 +268,33 @@ fun main(args: Array<String>) {
                 println("\n[WARNING] Water contamination detected! Water reserves reduced by 10%.")
                 val currentWater = fleet.cargo[Resource.Water] ?: 0
                 fleet.cargo[Resource.Water] = (currentWater * 0.9).toInt()
+            }
+
+            // Temperature & Radiation Events (5% chance)
+            if ((1..100).random() <= 5) {
+                if ((1..2).random() == 1) {
+                    println("\n[HAZARD] Solar Flare! Radiation levels spiking.")
+                    val shieldingPower = fleet.powerAllocations["shields"] ?: 0
+                    if (shieldingPower < 20) {
+                        println("[WARNING] Insufficient shielding! Crew members suffering from radiation sickness.")
+                        fleet.ships.forEach { it.crewSize = (it.crewSize - 3).coerceAtLeast(0) }
+                        fleet.radiationLevel += 50
+                    } else {
+                        println("[INFO] Shields held against solar flare.")
+                    }
+                } else {
+                    println("\n[HAZARD] Entering deep space cold zone.")
+                    fleet.temperature -= 30
+                    if (fleet.temperature < -20) {
+                        println("[WARNING] Freezing temperatures! Crew morale dropping and systems failing.")
+                        fleet.cargo[Resource.Food] = (fleet.cargo[Resource.Food] ?: 0) - 10
+                    }
+                }
+            } else {
+                // Normalize temp and radiation slowly
+                if (fleet.temperature < 20) fleet.temperature += 5
+                if (fleet.temperature > 20) fleet.temperature -= 5
+                if (fleet.radiationLevel > 0) fleet.radiationLevel = (fleet.radiationLevel - 5).coerceAtLeast(0)
             }
         }
     }
@@ -413,6 +441,12 @@ fun main(args: Array<String>) {
                     if (totalAllocated > fleet.powerReactorOutput) {
                         println("[WARNING] Power deficit! Systems may fail.")
                     }
+                }
+
+                statusEnvRegex.containsMatchIn(input) -> {
+                    println("Fleet Environment Status:")
+                    println("Temperature: ${fleet.temperature}°C")
+                    println("Radiation Level: ${fleet.radiationLevel} mSv")
                 }
 
                 powerRegex.containsMatchIn(input) -> {

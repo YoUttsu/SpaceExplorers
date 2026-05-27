@@ -10,6 +10,9 @@ class Fleet {
     var powerReactorOutput = 100
     val powerAllocations = mutableMapOf("oxygen" to 40, "shields" to 10, "farming" to 20)
 
+    var temperature = 20
+    var radiationLevel = 0
+
     fun currentCargo(): Int {
         var sum = 0
         cargo.forEach { (_, value) -> sum += value }
