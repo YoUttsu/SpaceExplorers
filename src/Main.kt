@@ -1,6 +1,5 @@
 import Resource.*
-import exercises.spaceShip.*
-import exercises.spaceShip.Difficulty.*
+import Difficulty.*
 
 // fleet level history using timestamp and combining all the histories done
 // make classes data classes wherever needed // done

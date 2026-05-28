@@ -1,6 +1,3 @@
-import exercises.spaceShip.ShopHistory
-import exercises.spaceShip.SpaceshipHistory
-
 class Shop {
 
     fun sellShip(

@@ -1,6 +1,3 @@
-package exercises.spaceShip
-
-import SpaceShip
 import java.util.*
 
 interface History {

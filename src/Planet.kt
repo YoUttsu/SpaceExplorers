@@ -1,8 +1,5 @@
-package exercises.spaceShip
-
-import Resource
 import Resource.*
-import exercises.spaceShip.Difficulty.*
+import Difficulty.*
 
 var planetIndex = 0
 
